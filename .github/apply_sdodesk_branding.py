@@ -108,6 +108,7 @@ replace_once(
     r'PRODUCT_COPYRIGHT = .*',
     f"PRODUCT_COPYRIGHT = Copyright © 2026 {COMPANY}. All rights reserved.",
 )
+replace_all("build.py", "RustDesk.app", "SDOdesk.app")
 
 replace_all("flutter/lib/common.dart", "0071FF", "496C54")
 
