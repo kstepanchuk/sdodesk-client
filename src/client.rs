@@ -574,6 +574,7 @@ impl Client {
             peer.to_owned(),
             key.to_owned(),
             token.to_owned(),
+            connection_ticket.clone(),
             conn_type,
             interface.clone(),
             udp.clone(),
@@ -602,6 +603,7 @@ impl Client {
             peer.to_owned(),
             key.to_owned(),
             token.to_owned(),
+            connection_ticket.clone(),
             conn_type,
             interface,
             (None, None),
@@ -828,6 +830,7 @@ impl Client {
         peer: String,
         key: String,
         token: String,
+        connection_ticket: String,
         conn_type: ConnType,
         interface: impl Interface,
         mut udp: (Option<Arc<UdpSocket>>, Option<Arc<Mutex<u16>>>),
@@ -1254,6 +1257,7 @@ impl Client {
                                     !signed_id_pk.is_empty(),
                                     &key,
                                     &token,
+                                    connection_ticket.clone(),
                                     conn_type,
                                     &interface.get_switch_code(),
                                 )
@@ -1589,6 +1593,7 @@ impl Client {
                     !signed_id_pk.is_empty(),
                     key,
                     token,
+                    connection_ticket.clone(),
                     conn_type,
                     &switch_code,
                 )
@@ -1626,6 +1631,7 @@ impl Client {
                     !signed_id_pk.is_empty(),
                     key,
                     token,
+                    connection_ticket.clone(),
                     conn_type,
                     &interface.get_switch_code(),
                 )
@@ -1824,6 +1830,7 @@ impl Client {
         secure: bool,
         key: &str,
         token: &str,
+        connection_ticket: String,
         conn_type: ConnType,
         switch_code: &str,
     ) -> ResultType<Stream> {
