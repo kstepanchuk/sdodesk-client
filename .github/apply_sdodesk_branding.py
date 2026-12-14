@@ -97,15 +97,15 @@ replace_once(
     'VALUE "ProductName", "SDOdesk"',
 )
 
-replace_once("flutter/macos/Runner/Configs/AppInfo.xcconfig", r'^PRODUCT_NAME = RustDesk$', "PRODUCT_NAME = SDOdesk")
+replace_once("flutter/macos/Runner/Configs/AppInfo.xcconfig", r'PRODUCT_NAME = RustDesk', "PRODUCT_NAME = SDOdesk")
 replace_once(
     "flutter/macos/Runner/Configs/AppInfo.xcconfig",
-    r'^PRODUCT_BUNDLE_IDENTIFIER = .*$',
+    r'PRODUCT_BUNDLE_IDENTIFIER = .*',
     "PRODUCT_BUNDLE_IDENTIFIER = ru.gausdo.sdodesk",
 )
 replace_once(
     "flutter/macos/Runner/Configs/AppInfo.xcconfig",
-    r'^PRODUCT_COPYRIGHT = .*$',
+    r'PRODUCT_COPYRIGHT = .*',
     f"PRODUCT_COPYRIGHT = Copyright © 2026 {COMPANY}. All rights reserved.",
 )
 
