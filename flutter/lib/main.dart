@@ -23,6 +23,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'desktop/widgets/sdo_help.dart';
 import 'common.dart';
 import 'consts.dart';
 import 'mobile/pages/home_page.dart';
@@ -56,6 +57,12 @@ Future<void> main(List<String> args) async {
     final argument = args[2].isEmpty
         ? <String, dynamic>{}
         : jsonDecode(args[2]) as Map<String, dynamic>;
+    if (argument['sdoHelp'] == true && (isWindows || isMacOS)) {
+      final window = WindowController.fromWindowId(kWindowId!);
+      window.showTitleBar(false);
+      runApp(HelpPanel(window));
+      return;
+    }
     int type = argument['type'] ?? -1;
     // to-do: No need to parse window id ?
     // Because stateGlobal.windowId is a global value.

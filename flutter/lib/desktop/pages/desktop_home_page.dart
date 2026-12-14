@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
+import '../widgets/sdo_help.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -79,6 +80,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
     final children = <Widget>[
+      if (isWindows || isMacOS)
+        TextButton.icon(onPressed: showHelpPanel, icon: const Icon(Icons.support_agent),
+            label: const Text('Виджет помощи')),
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
       if (bind.isCustomClient())
         Align(
@@ -793,6 +797,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     }
 
     rustDeskWinManager.setMethodHandler((call, fromWindowId) async {
+      if (call.method == 'sdoHelpSend') return requestHelp(fromWindowId);
       if (!isChattyMethod(call.method)) {
         debugPrint(
           "[Main] call ${call.method} with args ${call.arguments} from window $fromWindowId");
@@ -863,6 +868,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         }
       }
     });
+    if (isWindows || isMacOS) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showHelpPanel();
+      });
+    }
     _uniLinksSubscription = listenUniLinks();
 
     if (bind.isIncomingOnly()) {
