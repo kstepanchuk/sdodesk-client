@@ -367,6 +367,35 @@ fn tcp_punch_allowed() -> bool {
             || crate::get_webrtc_enabled())
 }
 
+async fn fetch_connection_ticket() -> ResultType<String> {
+    let access_token = LocalConfig::get_option("access_token");
+    if access_token.is_empty() {
+        bail!("Sign in to your account before connecting");
+    }
+    let api = crate::ui_interface::get_api_server();
+    if api.is_empty() {
+        bail!("API server is not configured");
+    }
+    let path = Config::get_option("ticket-api-path");
+    if !path.starts_with('/') {
+        bail!("Connection ticket API route is not configured");
+    }
+    let headers = serde_json::json!({
+        "Authorization": format!("Bearer {}", access_token)
+    }).to_string();
+    let url = format!("{}{}", api.trim_end_matches('/'), path);
+    let body = crate::common::post_request(url, "{}".to_owned(), &headers).await?;
+    let response: serde_json::Value =
+        serde_json::from_str(&body).map_err(|_| anyhow!("Unexpected ticket response"))?;
+    match response.get("ticket").and_then(|value| value.as_str()) {
+        Some(ticket) if !ticket.is_empty() => Ok(ticket.to_owned()),
+        _ => bail!(
+            "Access denied ({})",
+            response.get("error").and_then(|value| value.as_str()).unwrap_or("sign in again")
+        ),
+    }
+}
+
 impl Client {
     const CLIENT_CLIPBOARD_NAME: &'static str = "client-clipboard";
 
@@ -472,6 +501,7 @@ impl Client {
         } else {
             (peer, "", key, token)
         };
+        let connection_ticket = fetch_connection_ticket().await?;
         let (rendezvous_server, servers, contained) = if other_server.is_empty() {
             crate::get_rendezvous_server(1_000).await
         } else {
@@ -954,7 +984,7 @@ impl Client {
         };
         msg_out.set_punch_hole_request(PunchHoleRequest {
             id: peer.to_owned(),
-            token: token.to_owned(),
+            token: connection_ticket.clone(),
             nat_type: nat_type.into(),
             licence_key: key.to_owned(),
             conn_type: conn_type.into(),
@@ -1824,7 +1854,7 @@ impl Client {
             );
             msg_out.set_request_relay(RequestRelay {
                 id: peer.to_owned(),
-                token: token.to_owned(),
+                token: connection_ticket.clone(),
                 uuid: uuid.clone(),
                 relay_server: relay_server.clone(),
                 secure,
