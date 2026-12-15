@@ -380,9 +380,7 @@ async fn fetch_connection_ticket() -> ResultType<String> {
     if !path.starts_with('/') {
         bail!("Connection ticket API route is not configured");
     }
-    let headers = serde_json::json!({
-        "Authorization": format!("Bearer {}", access_token)
-    }).to_string();
+    let headers = format!("Authorization: Bearer {}", access_token);
     let url = format!("{}{}", api.trim_end_matches('/'), path);
     let body = crate::common::post_request(url, "{}".to_owned(), &headers).await?;
     let response: serde_json::Value =
