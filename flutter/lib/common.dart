@@ -10,15 +10,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
+import 'package:flutter_hbb/desktop/widgets/support_task_preview_dialog.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
 import 'package:flutter_hbb/main.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/models/support_task_link.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/platform_channel.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as support_http;
 import 'package:get/get_rx/src/rx_workers/utils/debouncer.dart';
 import 'package:provider/provider.dart';
 import 'package:uni_links/uni_links.dart';
@@ -2207,7 +2210,11 @@ Future<bool> initUniLinks() async {
   // check cold boot
   try {
     final initialLink = await getInitialLink();
-    print("initialLink: $initialLink");
+    if (initialLink != null && SupportTaskLink.isCandidate(initialLink)) {
+      debugPrint('Received an initial support task link');
+    } else {
+      print("initialLink: $initialLink");
+    }
     if (initialLink == null || initialLink.isEmpty) {
       return false;
     }
@@ -2234,7 +2241,11 @@ StreamSubscription? listenUniLinks({handleByFlutter = true}) {
   }
 
   final sub = uriLinkStream.listen((Uri? uri) {
-    debugPrint("A uri was received: $uri. handleByFlutter $handleByFlutter");
+    if (uri != null && SupportTaskLink.isCandidate(uri.toString())) {
+      debugPrint('Received a support task link');
+    } else {
+      debugPrint("A uri was received: $uri. handleByFlutter $handleByFlutter");
+    }
     if (uri != null) {
       if (handleByFlutter) {
         handleUriLink(uri: uri);
@@ -2263,8 +2274,57 @@ setEnvTerminalAdmin() {
   bind.mainSetEnv(key: 'IS_TERMINAL_ADMIN', value: 'Y');
 }
 
+bool _supportTaskDialogOpen = false;
+
+Future<void> _showSupportTask(SupportTaskLink task) async {
+  if (_supportTaskDialogOpen) return;
+  _supportTaskDialogOpen = true;
+  try {
+    await windowOnTop(null);
+    await WidgetsBinding.instance.endOfFrame;
+    final context = globalKey.currentState?.overlay?.context;
+    if (context == null || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => SupportTaskPreviewDialog(
+        task: task,
+        loadPreview: () async {
+          final client = support_http.Client();
+          try {
+            return await loadSupportTaskPreview(
+              client: client,
+              task: task,
+              configuredApi: await bind.mainGetOption(key: 'api-server'),
+              activeApi: await bind.mainGetApiServer(),
+              sessionToken: bind.mainGetLocalOption(key: 'access_token'),
+            );
+          } finally {
+            client.close();
+          }
+        },
+      ),
+    );
+  } finally {
+    _supportTaskDialogOpen = false;
+  }
+}
+
 // uri link handler
 bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
+  final raw = cmdArgs != null && cmdArgs.isNotEmpty
+      ? cmdArgs.first
+      : uriString ?? uri?.toString();
+  if (raw != null && SupportTaskLink.isCandidate(raw)) {
+    final task = SupportTaskLink.parse(raw);
+    if (task != null && (isWindows || isMacOS)) {
+      unawaited(_showSupportTask(task).catchError((Object _) {
+        debugPrint('Could not open support task preview');
+      }));
+    }
+    // Keep the main window visible on a cold launch, and never fall through
+    // to the legacy URI handler (which can start a connection).
+    return false;
+  }
   List<String>? args;
   if (cmdArgs != null && cmdArgs.isNotEmpty) {
     args = cmdArgs;
