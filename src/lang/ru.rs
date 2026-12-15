@@ -28,6 +28,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable file transfer", "Использовать передачу файлов"),
         ("Enable TCP tunneling", "Использовать туннелирование TCP"),
         ("IP Whitelisting", "Список разрешённых IP-адресов"),
+        ("Connection-ticket API path", "Путь API билетов"),
+        ("Invalid connection-ticket API path", "Укажите путь API, начиная с /"),
         ("ID/Relay Server", "ID/Ретранслятор"),
         ("Import server config", "Импортировать конфигурацию сервера"),
         ("Export Server Config", "Экспортировать конфигурацию сервера"),

@@ -77,16 +77,26 @@ void showServerSettingsWithValue(
   final relayCtrl = TextEditingController(text: serverConfig.relayServer);
   final apiCtrl = TextEditingController(text: serverConfig.apiServer);
   final keyCtrl = TextEditingController(text: serverConfig.key);
+  final ticketCtrl = TextEditingController(text: serverConfig.ticketApiPath);
+  final showTicketPath = isDesktop && !isWeb;
 
   RxString idServerMsg = ''.obs;
   RxString relayServerMsg = ''.obs;
   RxString apiServerMsg = ''.obs;
+  final ticketPathMsg = ''.obs;
 
-  final controllers = [idCtrl, relayCtrl, apiCtrl, keyCtrl];
+  final controllers = [
+    idCtrl,
+    relayCtrl,
+    apiCtrl,
+    keyCtrl,
+    if (showTicketPath) ticketCtrl,
+  ];
   final errMsgs = [
     idServerMsg,
     relayServerMsg,
     apiServerMsg,
+    if (showTicketPath) ticketPathMsg,
   ];
 
   dialogManager.show((setState, close, context) {
@@ -101,7 +111,8 @@ void showServerSettingsWithValue(
               idServer: idCtrl.text.trim(),
               relayServer: relayCtrl.text.trim(),
               apiServer: apiCtrl.text.trim(),
-              key: keyCtrl.text.trim()));
+              key: keyCtrl.text.trim(),
+              ticketApiPath: showTicketPath ? ticketCtrl.text.trim() : null));
       setState(() {
         isInProgress = false;
       });
@@ -191,6 +202,11 @@ void showServerSettingsWithValue(
                   ),
                   SizedBox(height: 8),
                   buildField('Key', keyCtrl, ''),
+                  if (showTicketPath) ...[
+                    const SizedBox(height: 8),
+                    buildField(translate('Connection-ticket API path'),
+                        ticketCtrl, ticketPathMsg.value),
+                  ],
                   if (isInProgress)
                     Padding(
                       padding: EdgeInsets.only(top: 8),
