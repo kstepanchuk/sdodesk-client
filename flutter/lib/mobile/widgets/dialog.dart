@@ -59,8 +59,8 @@ void showServerSettings(OverlayDialogManager dialogManager,
   Map<String, dynamic> options = {};
   try {
     options = jsonDecode(await bind.mainGetOptions());
-  } catch (e) {
-    print("Invalid server config: $e");
+  } catch (_) {
+    debugPrint("Could not read server configuration");
   }
   showServerSettingsWithValue(
       ServerConfig.fromOptions(options), dialogManager, setState);

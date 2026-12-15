@@ -197,7 +197,6 @@ List<Widget> ServerConfigImportExportWidgets(
             ticketApiPath:
                 controllers.length > 4 ? controllers[4].text.trim() : null)
         .encode();
-    debugPrint("ServerConfig export: $text");
     Clipboard.setData(ClipboardData(text: text));
     showToast(translate('Export server configuration successfully'));
   }

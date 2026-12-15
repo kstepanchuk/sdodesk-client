@@ -3554,7 +3554,25 @@ importConfig(List<TextEditingController>? controllers, List<RxString>? errMsgs,
         sc.relayServer = '';
       }
       if (sc.idServer.isNotEmpty) {
-        Future<bool> success = setServerConfig(controllers, errMsgs, sc);
+        if (controllers != null) {
+          // Clipboard import only fills the form. Do not write, contact the
+          // proposed servers, or switch the signed-in account before OK.
+          controllers[0].text = sc.idServer;
+          controllers[1].text = sc.relayServer;
+          controllers[2].text = sc.apiServer;
+          controllers[3].text = sc.key;
+          final ticketPath = sc.ticketApiPath;
+          if (controllers.length > 4 && ticketPath != null) {
+            controllers[4].text = ticketPath;
+          }
+          if (errMsgs != null) {
+            for (final error in errMsgs) {
+              error.value = '';
+            }
+          }
+          return sc;
+        }
+        Future<bool> success = setServerConfig(null, errMsgs, sc);
         success.then((value) {
           if (value) {
             showToast(translate('Import server configuration successfully'));
