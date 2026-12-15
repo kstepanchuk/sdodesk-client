@@ -93,6 +93,7 @@ use crate::ui_session_interface::SessionPermissionConfig;
 
 pub use super::lang::*;
 
+mod connection_ticket;
 mod login_method;
 
 #[cfg(not(target_os = "linux"))]
@@ -377,14 +378,16 @@ async fn fetch_connection_ticket() -> ResultType<String> {
         bail!("API server is not configured");
     }
     let path = Config::get_option("ticket-api-path");
-    if !path.starts_with('/') {
+    if !connection_ticket::valid_connection_ticket_path(&path) {
         bail!("Connection ticket API route is not configured");
     }
-    let headers = serde_json::json!({
-        "Authorization": format!("Bearer {}", access_token)
-    }).to_string();
+    let headers = connection_ticket::authorization_header(&access_token);
     let url = format!("{}{}", api.trim_end_matches('/'), path);
-    let body = crate::common::post_request(url, "{}".to_owned(), &headers).await?;
+    let (status, body) =
+        crate::common::post_request_with_status(url, "{}".to_owned(), &headers).await?;
+    if let Some(message) = connection_ticket::connection_ticket_status_error(status) {
+        bail!("{message}");
+    }
     let response: serde_json::Value =
         serde_json::from_str(&body).map_err(|_| anyhow!("Unexpected ticket response"))?;
     match response.get("ticket").and_then(|value| value.as_str()) {
