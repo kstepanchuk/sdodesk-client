@@ -12,6 +12,9 @@ on:
       publish-update-metadata:
         type: boolean
         default: false
+      windows-only:
+        type: boolean
+        default: false
       desktop-only:
         type: boolean
         default: false
@@ -1001,6 +1004,7 @@ jobs:
 
 
   build-for-macOS:
+    if: ${{ inputs.windows-only != true }}
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
