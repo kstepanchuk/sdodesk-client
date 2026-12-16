@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -309,6 +310,24 @@ class _WidgetOPState extends State<WidgetOP> {
 
   Future<void> _launchAuthUrl(String url) async {
     try {
+      if (Platform.isWindows && curOP.value.toLowerCase() == 'bitrix24') {
+        final programFiles = Platform.environment['ProgramW6432'] ??
+            Platform.environment['ProgramFiles'];
+        final windowsRoot = Platform.environment['SystemRoot'];
+        if (programFiles != null && windowsRoot != null) {
+          final helper = File(
+              '$programFiles\\SDOdesk\\Support\\open-bitrix-auth.ps1');
+          if (await helper.exists()) {
+            final result = await Process.run(
+              '$windowsRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+              ['-NoProfile', '-NonInteractive', '-File', helper.path, '-AuthUrl', url],
+              runInShell: false,
+            ).timeout(const Duration(seconds: 15));
+            if (result.exitCode == 0) return;
+            throw StateError('Bitrix24 authentication helper failed');
+          }
+        }
+      }
       final launched = await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
