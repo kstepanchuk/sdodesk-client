@@ -310,7 +310,7 @@ class _WidgetOPState extends State<WidgetOP> {
 
   Future<void> _launchAuthUrl(String url) async {
     try {
-      if (Platform.isWindows && curOP.value.toLowerCase() == 'bitrix24') {
+      if (Platform.isWindows && widget.config.op.toLowerCase() == 'bitrix24') {
         final programFiles = Platform.environment['ProgramW6432'] ??
             Platform.environment['ProgramFiles'];
         final windowsRoot = Platform.environment['SystemRoot'];
